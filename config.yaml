@@ -1,0 +1,69 @@
+auto_detect_subnets: true
+output_dir: "output"
+nmap_args: "-T4 -F"
+nmap_path: "nmap"
+arp_timeout: 3
+max_workers: 200
+arp_only: false
+webapp_port: 8080
+
+use_snmp: false
+snmp_targets: []
+snmp_communities: ["public"]
+
+notify_webhook: ""
+notify_telegram_bot: ""
+notify_telegram_chat: ""
+
+risk:
+  critical_assets: {}
+  external_cidrs: []
+  use_epss: true
+  use_kev: true
+
+stats:
+  enabled: true
+  history_dir: "history"
+
+discovery:
+  dns_enum: true
+  dns_servers: ["8.8.8.8", "1.1.1.1"]
+  dns_wordlist: ["ldap", "_ldap._tcp", "kerberos", "_kerberos._tcp",
+                 "smtp", "mail", "vpn", "git", "jira"]
+  dhcp_sniff: true                      # ← включить DHCP (нужен админ)
+  dhcp_sniff_timeout: 30
+  isp_lookup: true
+  traceroute_target: "8.8.8.8"
+
+shadow_it:
+  allowlist_cidrs: []
+  allowlist_macs: []
+
+compliance:
+  enabled: true
+  checks:
+    - no_telnet
+    - no_ftp
+    - no_default_snmp
+    - tls_min_12
+    - smb_signing
+    - no_open_rdp
+    - no_open_vnc
+
+recon:
+  enabled: true
+  max_devices: 94           # сколько устройств глубоко исследовать
+  nmap_scripts: true         # запускать NSE-скрипты
+  snmp_communities: ["public", "private", "cisco", "admin", "manager"]
+wifi:
+  enabled: true
+
+siem:
+  enabled: false
+  host: "127.0.0.1"
+  port: 514
+  protocol: "udp"   # udp | tcp
+
+lateral:
+  enabled: true
+  critical_targets: []

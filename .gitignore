@@ -1,0 +1,10 @@
+*.db 
+history/
+lib/
+__pycache__/
+*.py[cod]
+*.pyc
+pycache/
+__pycache__/
+*.pyc
+output/
