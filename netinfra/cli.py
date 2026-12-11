@@ -221,8 +221,12 @@ def main(argv=None) -> int:
         config["arp_only"] = True
 
     subnets = get_subnets(args, config)
-    run_dir = Path(args.output or config.get("output_dir", "output")) / \
-              f"run_{time.strftime('%Y%m%d_%H%M%S')}"
+    
+    # Принудительно создаем папку output в текущей директории
+    out_path = Path(args.output or config.get("output_dir", "output")).absolute()
+    out_path.mkdir(parents=True, exist_ok=True)
+    
+    run_dir = out_path / f"run_{time.strftime('%Y%m%d_%H%M%S')}"
     run_dir.mkdir(parents=True, exist_ok=True)
     log.info("Output: %s", run_dir)
 
@@ -411,6 +415,7 @@ def main(argv=None) -> int:
     if st_cfg.get("enabled", True) and stats_mod is not None:
         try:
             history_dir = st_cfg.get("history_dir", "history")
+            Path(history_dir).mkdir(parents=True, exist_ok=True)
             stats_mod.save_snapshot({"devices": devices,
                                      "risk_summary": risk_summary,
                                      "attack_surface": attack,
@@ -571,21 +576,31 @@ def main(argv=None) -> int:
     report_data["graph_obj"] = graph_obj
 
     # data.json
-    (run_dir / "data.json").write_text(
-        json.dumps({k: v for k, v in report_data.items() if k != "graph_obj"},
-                   ensure_ascii=False, indent=2, default=str),
-        encoding="utf-8",
-    )
+    try:
+        run_dir.mkdir(parents=True, exist_ok=True)
+        data_json_path = run_dir / "data.json"
+        data_json_path.write_text(
+            json.dumps({k: v for k, v in report_data.items() if k != "graph_obj"},
+                       ensure_ascii=False, indent=2, default=str),
+            encoding="utf-8",
+        )
+        log.info("data.json: %s", data_json_path)
+    except Exception as e:  # noqa: BLE001
+        log.error("Failed to write data.json: %s", e)
 
     # Report
     if report_mod:
         fn = _find(report_mod, "build_report", "generate")
         if fn:
-            smart_call(fn, {"report_data": report_data, "data": report_data,
-                            "out_dir": str(run_dir), "output_dir": str(run_dir),
-                            "path": str(run_dir)},
-                       label="report")
-            log.info("Report: %s/report.html", run_dir)
+            try:
+                run_dir.mkdir(parents=True, exist_ok=True)
+                smart_call(fn, {"report_data": report_data, "data": report_data,
+                                "out_dir": str(run_dir), "output_dir": str(run_dir),
+                                "path": str(run_dir)},
+                           label="report")
+                log.info("Report: %s/report.html", run_dir)
+            except Exception as e:
+                log.error("Report generation failed: %s", e)
 
     # Graph exports
     if graph_obj is not None and export_mod is not None:
